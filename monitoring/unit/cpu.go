@@ -2,8 +2,10 @@ package monitoring
 
 import (
 	"bufio"
+	"math"
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
 
 	pkg_flags "github.com/komari-monitor/komari-agent/cmd/flags"
@@ -21,7 +23,13 @@ type CpuInfo struct {
 }
 
 func Cpu() CpuInfo {
-	cpuinfo := CpuStaticInfo()
+	group := localGroup()
+	quota := group.cpuQuota()
+	cpuinfo := staticCPU(quota)
+	if !math.IsInf(quota, 1) {
+		cpuinfo.CPUUsage = group.usage(quota)
+		return cpuinfo
+	}
 
 	percentages, err := cpu.Percent(0, false)
 	if err == nil && len(percentages) > 0 {
@@ -31,13 +39,21 @@ func Cpu() CpuInfo {
 	return cpuinfo
 }
 
-func CpuStaticInfo() CpuInfo {
+func CpuStaticInfo() CpuInfo { return staticCPU(localGroup().cpuQuota()) }
+
+func staticCPU(quota float64) CpuInfo {
 	cpuinfo := CpuInfo{
 		CPUName:          "Unknown",
 		CPUArchitecture:  runtime.GOARCH,
 		CPUCores:         1,
 		CPUPhysicalCores: 0, // 为兼容旧版 agent，0 表示未上报或未知，避免与实际核心数混淆
 		CPUUsage:         0.0,
+	}
+
+	if !math.IsInf(quota, 1) {
+		cpuinfo.CPUName = "Container CPU quota: " + strconv.FormatFloat(quota, 'f', -1, 64) + " vCPU"
+		cpuinfo.CPUCores = int(math.Ceil(quota))
+		return cpuinfo
 	}
 
 	// 优先使用 gopsutil 获取 CPU 信息，避免触发 lscpu 在部分内核上的 lockdown 日志刷屏。

@@ -182,6 +182,9 @@ func CallFree() RamInfo {
 }
 
 func Ram() RamInfo {
+	if ram, ok := localGroup().ram(); ok {
+		return ram
+	}
 	// Use global config
 	if pkg_flags.GlobalConfig.MemoryIncludeCache {
 		v, err := mem.VirtualMemory()
