@@ -135,3 +135,23 @@ func (g unifiedGroup) ram() (RamInfo, bool) {
 	}
 	return RamInfo{Total: limit, Used: used, Mode: "cgroup-v2"}, true
 }
+
+// The wire format has no unknown total. Use zero when no finite swap quota
+// is visible, while preserving any measured usage.
+func (g unifiedGroup) swap() RamInfo {
+	result := RamInfo{Mode: "cgroup-v2"}
+	if g.dir == "" {
+		return result
+	}
+	limit := uint64(math.MaxUint64)
+	for dir := range g.directories {
+		if n, err := readUint(filepath.Join(dir, "memory.swap.max")); err == nil {
+			limit = min(limit, n)
+		}
+	}
+	if limit != math.MaxUint64 {
+		result.Total = limit
+	}
+	result.Used, _ = readUint(filepath.Join(g.dir, "memory.swap.current"))
+	return result
+}

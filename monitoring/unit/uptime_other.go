@@ -6,3 +6,5 @@ package monitoring
 func procUptime() (uint64, bool) {
 	return 0, false
 }
+
+func Uptime() (uint64, error) { return systemUptime() }

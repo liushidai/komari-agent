@@ -37,3 +37,25 @@ func TestContainerSample(t *testing.T) {
 		t.Fatal("expected half of quota")
 	}
 }
+
+func TestSwapQuota(t *testing.T) {
+	dir := t.TempDir()
+	g := unifiedGroup{dir, dir}
+	for _, tt := range []struct {
+		max   string
+		total uint64
+	}{{"0", 0}, {"max", 0}, {"8192", 8192}} {
+		if err := os.WriteFile(filepath.Join(dir, "memory.swap.max"), []byte(tt.max), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if got := g.swap(); got.Total != tt.total {
+			t.Fatal(got)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "memory.swap.current"), []byte("4096"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.swap(); got.Used != 4096 {
+		t.Fatal(got)
+	}
+}

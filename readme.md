@@ -74,3 +74,5 @@ export AGENT_TOKEN="your-token"
 When a finite CPU limit is visible, the agent shows the quota in the CPU name (for example, 0.25 vCPU). The integer logical-core field rounds the quota up. CPU usage measures the change in the current group's CPU time across samples, divided by elapsed wall time and the quota. The first sample establishes a baseline.
 
 For a finite memory limit, the agent reports the smallest visible ancestor limit and the current group's charged memory, including cache. Each controller independently falls back to the standard collectors when its limit is unavailable. Disk collection uses the standard filesystem metrics.
+
+For Linux deployments with a private PID namespace, set `AGENT_CONTAINER_METRICS=1` to report PID 1 age and cgroup v2 swap usage and limits. A zero swap total represents either a zero quota or no readable finite quota. Process and socket counts follow the visible PID and network namespaces. Use `AGENT_INCLUDE_NICS` to select interfaces.

@@ -214,6 +214,9 @@ func Ram() RamInfo {
 }
 
 func Swap() RamInfo {
+	if runtime.GOOS == "linux" && os.Getenv("AGENT_CONTAINER_METRICS") == "1" {
+		return localGroup().swap()
+	}
 	swapinfo := RamInfo{}
 
 	if runtime.GOOS == "linux" {

@@ -5,6 +5,7 @@ package monitoring
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -48,5 +49,15 @@ func TestProcUptime(t *testing.T) {
 	flags.HostProc = ""
 	if _, ok := procUptime(); ok {
 		t.Error("procUptime() must report false when the file cannot be read")
+	}
+}
+
+func TestPIDAge(t *testing.T) {
+	stat := "1 (a name) with parentheses) S" + strings.Repeat(" 0", 18) + " 12500 0"
+	if got, err := pidAge(stat, 135.75, 100); err != nil || got != 10 {
+		t.Fatal(got, err)
+	}
+	if _, err := pidAge("incomplete", 100, 100); err == nil {
+		t.Fatal("accepted incomplete stat")
 	}
 }
